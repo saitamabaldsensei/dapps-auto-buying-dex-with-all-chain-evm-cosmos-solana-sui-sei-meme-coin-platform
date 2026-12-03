@@ -1,0 +1,108 @@
+
+ // SPDX-License-Identifier: MIT
+ pragma solidity ^0.8.20;
+
+ contract OmniMemeAI {
+
+     address public owner;
+
+     struct Token {
+         string name;
+         address tokenAddress;
+         uint256 chainId;
+         uint256 riskScore;
+         bool active;
+     }
+
+     struct Portfolio {
+         uint256 simulatedBalance;
+         uint256 totalSimulatedValue;
+     }
+
+     mapping(uint256 => Token) public tokens;
+     mapping(address => Portfolio) public portfolios;
+
+     uint256 public tokenCount;
+
+     event TokenAdded(
+         uint256 indexed id,
+         string name,
+         uint256 chainId
+     );
+
+     event SimulationExecuted(
+         address indexed user,
+         uint256 indexed tokenId,
+         uint256 amount
+     );
+
+     constructor() {
+         owner = msg.sender;
+     }
+
+     modifier onlyOwner() {
+         require(msg.sender == owner, "Not owner");
+         _;
+     }
+
+     function addToken(
+         string memory name,
+         address tokenAddress,
+         uint256 chainId,
+         uint256 riskScore
+     ) external onlyOwner {
+
+         tokenCount++;
+
+         tokens[tokenCount] = Token(
+             name,
+             tokenAddress,
+             chainId,
+             riskScore,
+             true
+         );
+
+         emit TokenAdded(
+             tokenCount,
+             name,
+             chainId
+         );
+     }
+
+     function simulateBuy(
+         uint256 tokenId,
+         uint256 amount
+     ) external {
+
+         Token memory token = tokens[tokenId];
+
+         require(token.active, "Token inactive");
+         require(token.riskScore <= 70, "High risk");
+         require(amount > 0, "Invalid amount");
+
+         portfolios[msg.sender].simulatedBalance += amount;
+
+         portfolios[msg.sender].totalSimulatedValue += amount;
+
+         emit SimulationExecuted(
+             msg.sender,
+             tokenId,
+             amount
+         );
+     }
+
+     function getPortfolio(
+         address user
+     ) external view returns (
+         uint256 balance,
+         uint256 totalValue
+     ) {
+
+         Portfolio memory p = portfolios[user];
+
+         return (
+             p.simulatedBalance,
+             p.totalSimulatedValue
+         );
+     }
+ }
